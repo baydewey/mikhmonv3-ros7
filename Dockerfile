@@ -48,6 +48,7 @@ RUN mkdir -p \
     /var/log/nginx \
     /var/log/php-fpm \
     /usr/local/var/log \
+    /var/lib/nginx/logs \
     /var/lib/php/sessions \
     /var/lib/php/wsdlcache \
     /run/nginx \
@@ -58,6 +59,7 @@ RUN mkdir -p \
     /var/log/nginx \
     /var/log/php-fpm \
     /usr/local/var/log \
+    /var/lib/nginx \
     /var/lib/php \
     /run/nginx \
     /run/php \

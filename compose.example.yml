@@ -1,7 +1,6 @@
 services:
   mikhmon:
     image: ghcr.io/baydewey/mikhmon:main
-    container_name: mikhmon
     hostname: mikhmon
     restart: unless-stopped
     volumes:

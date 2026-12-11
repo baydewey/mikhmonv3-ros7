@@ -1,0 +1,19 @@
+services:
+  mikhmon:
+    image: ghcr.io/baydewey/mikhmon:main
+    container_name: mikhmon
+    hostname: mikhmon
+    restart: unless-stopped
+    volumes:
+      - ./html:/var/www/html:ro
+    environment:
+      - TZ=Asia/Makassar
+    dns:
+      - 172.27.7.254
+      - 172.27.7.253
+    networks:
+      - reverseproxy-nw
+
+networks:
+  reverseproxy-nw:
+    external: true

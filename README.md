@@ -72,7 +72,11 @@ All bind mounts are under `./data/` for simple backup/restore:
 | Host Path | Container Path | Purpose |
 |-----------|----------------|---------|
 | `./data` | `/var/lib/mikhmon` | **SQLite database** (`settings.db`) — routers, users, profiles, vouchers, sales |
-| `./data/logs` | `/var/log/nginx` | Nginx access/error logs |
+| `./data/logs` | `/var/log/nginx` | Nginx access/error logs + PHP-FPM error log |
+| `./data/nginx-logs` | `/var/lib/nginx/logs` | Nginx internal logs |
+| `./data/nginx-cache` | `/var/cache/nginx` | Nginx temp/cache files |
+| `./data/run/nginx` | `/run/nginx` | Nginx PID file |
+| `./data/run/php-fpm` | `/run/php-fpm` | PHP-FPM PID file |
 | `./data/config/nginx.conf` | `/etc/nginx/nginx.conf` | Nginx main config (ro) |
 | `./data/config/default.conf` | `/etc/nginx/http.d/default.conf` | Nginx vhost (ro) |
 | `./data/config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
@@ -80,7 +84,7 @@ All bind mounts are under `./data/` for simple backup/restore:
 | `./data/config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
 | `./data/include/config.php` | `/var/www/html/include/config.php` | Router credentials (**rw**, **gitignored**) |
 
-> **Backup:** Copy `./data/` — contains database, logs, configs, and router credentials.
+> **Backup:** Copy `./data/` — contains database, logs, caches, PID files, configs, and router credentials.
 
 ---
 
@@ -107,6 +111,10 @@ services:
     volumes:
       - ./data:/var/lib/mikhmon
       - ./data/logs:/var/log/nginx
+      - ./data/nginx-logs:/var/lib/nginx/logs
+      - ./data/nginx-cache:/var/cache/nginx
+      - ./data/run/nginx:/run/nginx
+      - ./data/run/php-fpm:/run/php-fpm
       - ./data/config/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./data/config/default.conf:/etc/nginx/http.d/default.conf:ro
       - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro

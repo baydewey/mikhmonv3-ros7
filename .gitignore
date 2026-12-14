@@ -1,0 +1,36 @@
+# MikhMon V3 - Git Ignore
+# Configuration files with secrets
+include/config.php
+include/config.php.bak
+
+# Database & data files
+*.db
+*.db-wal
+*.db-shm
+settings.db
+settings.db-wal
+settings.db-shm
+data/
+
+# Logs
+*.log
+debug.log
+logs/
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Docker
+docker-compose.override.yml
+.env
+.env.local
+
+# Backup
+*.tar.gz
+*.backup
+*.bak

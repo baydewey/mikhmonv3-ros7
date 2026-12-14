@@ -14,7 +14,7 @@ git clone https://github.com/baydewey/mikhmonv3-ros7.git
 cd mikhmonv3-ros7
 
 # 2. Create data/config directories
-mkdir -p data logs config
+mkdir -p data logs config include
 
 # 3. Extract config templates from image (one-time)
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/nginx.conf > config/nginx.conf
@@ -30,6 +30,13 @@ cp include/config.example.php include/config.php
 # 5. Deploy with Docker Compose
 docker compose up -d
 ```
+
+### Default Test Credentials (for fresh install testing)
+The image includes a working default config for testing:
+- **Mikhmon Admin:** `mikhmon` / `1234`
+- **Test Router:** `router-mikhmon` @ `192.168.0.1` (API user: `mikhmon`, pass: `1234`)
+
+> ⚠️ **Change these immediately in production!** Edit `include/config.php` via UI (Sessions → Settings) or manually.
 
 ### Access
 - **Local:** `http://localhost:8080` (add `ports: - "8080:8080"` to compose if needed)
@@ -56,6 +63,7 @@ docker pull ghcr.io/baydewey/mikhmon:latest
 - Security: `no-new-privileges:true`
 - Exposed port: `8080` (internal) → map to host `127.0.0.1:8080` or via reverse proxy
 - **No `config.php` in image** — uses bind mount from host
+- **config.php is writable** — bind mount without `:ro` to allow UI edits (add/edit/delete routers)
 
 ---
 
@@ -70,7 +78,7 @@ docker pull ghcr.io/baydewey/mikhmon:latest
 | `./config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
 | `./config/php-fpm.conf` | `/usr/local/etc/php-fpm.conf` | PHP-FPM main (ro) |
 | `./config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
-| `./include/config.php` | `/var/www/html/include/config.php` | Router credentials (rw, **gitignored**) |
+| `./include/config.php` | `/var/www/html/include/config.php` | Router credentials (**rw**, **gitignored**) |
 
 > **Backup:** Copy `./data/settings.db` + `./include/config.php` — contains all router credentials, user profiles, hotspot/PPP/voucher config, sales records.
 
@@ -134,6 +142,8 @@ networks:
 | **Healthcheck ready** | Add `/health` endpoint in PHP for Docker healthcheck (optional) |
 | **Timezone preset** | `TZ=Asia/Makassar` (change via `.env`) |
 | **No secrets in image** | `config.php` excluded via `.dockerignore`, provided at runtime via bind mount |
+| **Writable config.php** | Bind mount without `:ro` allows UI to add/edit/delete routers |
+| **Default test config** | Pre-configured admin + test router for fresh install verification |
 
 ---
 
@@ -188,7 +198,7 @@ The upstream repository contained hardcoded router credentials in `include/confi
 - Runs as non-root UID 1000
 - All capabilities dropped (`cap_drop: ALL`)
 - No new privileges (`no-new-privileges:true`)
-- Config mounts read-only
+- Config mounts read-only (except `config.php` which is writable for UI edits)
 - Secrets only in runtime bind mounts (not in image layers)
 
 ---
@@ -403,4 +413,4 @@ Same as upstream (MIT) — see [LICENSE](LICENSE).
 ## 🙏 Credits
 
 - **Original author:** [laksa19](https://github.com/laksa19) — MikhMon V3
-- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, security audit
+- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, security audit, config.php fix

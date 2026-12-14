@@ -26,7 +26,7 @@ services:
       - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
       - ./data/config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
       - ./data/config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
-      - ./data/include/config.php:/var/www/html/include/config.php
+      - ./data/include:/var/www/html/include
     networks:
       - reverseproxy-nw
     labels:

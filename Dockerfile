@@ -62,6 +62,9 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY www.conf /usr/local/etc/php-fpm.d/www.conf
 
+# Copy config template to safe location (not overwritten by bind mount)
+COPY include/config.example.php /usr/local/share/mikhmon/config.example.php
+
 # Copy entrypoint script
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh

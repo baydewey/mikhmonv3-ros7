@@ -21,20 +21,21 @@ docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/super
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
 
-# 4. Create router config from template
+# 4. Create admin config from template (router added via UI later)
 cp include/config.example.php data/include/config.php
-# Edit data/include/config.php with your router credentials (NOT committed to git)
+# data/include/config.php is writable by container (UID 1000) for UI edits
+# Router API: Login → Sessions → Add Router
 
 # 5. Deploy with Docker Compose
 docker compose up -d
 ```
 
-### Default Test Credentials (for fresh install testing)
-The image includes a working default config for testing:
-- **Mikhmon Admin:** `mikhmon` / `1234`
-- **Test Router:** `router-mikhmon` @ `192.168.0.1` (API user: `mikhmon`, pass: `1234`)
+### Default Credentials (Admin only — Router created via UI)
 
-> ⚠️ **Change these immediately in production!** Edit `include/config.php` via UI (Sessions → Settings) or manually.
+- **Mikhmon Admin:** `mikhmon` / `1234` (change immediately in production!)
+- **Router API:** Created on first deploy via **Sessions → Add Router** in UI
+
+> ⚠️ **No default router in image/repo.** Add your router via UI after login.
 
 ### Access
 - **Local:** `http://localhost:8080` (add `ports: - "8080:8080"` to compose if needed)

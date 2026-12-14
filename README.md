@@ -2,6 +2,8 @@
 
 > **Fork of [laksa19/mikhmonv3](https://github.com/laksa19/mikhmonv3)** — added **RouterOS 7 support**, **production Docker image**, **GHCR publishing**, **reverse-proxy ready deployment**, and **security hardening**.
 
+> **⚠️ Security Audit (2026-12-14):** Removed `include/config.php` from image & git history. Hardcoded router credentials were found in upstream repo — **rotate passwords on affected MikroTik devices** (see [Security Notes](#-security-notes)).
+
 ---
 
 ## 🚀 Quick Start (Production)
@@ -21,12 +23,16 @@ docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/super
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > config/php-fpm.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > config/www.conf
 
-# 4. Deploy with Docker Compose
+# 4. Create router config from template
+cp include/config.example.php include/config.php
+# Edit include/config.php with your router credentials (NOT committed to git)
+
+# 5. Deploy with Docker Compose
 docker compose up -d
 ```
 
 ### Access
-- **Local:** `http://localhost:8080` (if you add `ports: - "8080:8080"` to compose)
+- **Local:** `http://localhost:8080` (add `ports: - "8080:8080"` to compose if needed)
 - **Production (via Nginx Proxy Manager):** `https://mikhmon.yourdomain.com`
   - SSL: Let's Encrypt wildcard cert
   - Force HTTPS + HSTS enabled
@@ -49,6 +55,7 @@ docker pull ghcr.io/baydewey/mikhmon:latest
 - Capabilities dropped: `ALL`
 - Security: `no-new-privileges:true`
 - Exposed port: `8080` (internal) → map to host `127.0.0.1:8080` or via reverse proxy
+- **No `config.php` in image** — uses bind mount from host
 
 ---
 
@@ -63,8 +70,9 @@ docker pull ghcr.io/baydewey/mikhmon:latest
 | `./config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
 | `./config/php-fpm.conf` | `/usr/local/etc/php-fpm.conf` | PHP-FPM main (ro) |
 | `./config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
+| `./include/config.php` | `/var/www/html/include/config.php` | Router credentials (rw, **gitignored**) |
 
-> **Backup:** Copy `./data/settings.db` — contains all router credentials, user profiles, hotspot/PPP/voucher config, sales records.
+> **Backup:** Copy `./data/settings.db` + `./include/config.php` — contains all router credentials, user profiles, hotspot/PPP/voucher config, sales records.
 
 ---
 
@@ -96,6 +104,7 @@ services:
       - ./config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
       - ./config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
       - ./config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
+      - ./include/config.php:/var/www/html/include/config.php
     networks:
       - reverseproxy-nw
     labels:
@@ -124,6 +133,7 @@ networks:
 | **Dockhand integration** | Labels for service discovery (`dockhand.name`, `dockhand.url`, `dockhand.tags`) |
 | **Healthcheck ready** | Add `/health` endpoint in PHP for Docker healthcheck (optional) |
 | **Timezone preset** | `TZ=Asia/Makassar` (change via `.env`) |
+| **No secrets in image** | `config.php` excluded via `.dockerignore`, provided at runtime via bind mount |
 
 ---
 
@@ -136,6 +146,23 @@ TZ=Asia/Makassar
 # WFS_ADMIN_PW=your_strong_password  # if using init script
 ```
 
+### Router Config (`include/config.php`)
+1. Copy template: `cp include/config.example.php include/config.php`
+2. Edit with your router details:
+```php
+$data['YOUR_ROUTER'] = array(
+  '1' => 'YOUR_ROUTER!192.168.x.x',      // Router name + IP
+  'YOUR_ROUTER@|@' => 'api_username',    // API username
+  'YOUR_ROUTER#|#' => 'encrypted_pass',  // Use encrypt() function
+  // ... other fields
+);
+```
+3. Generate encrypted password:
+```bash
+php -r "require 'lib/routeros_api.class.php'; echo encrypt('your_password');"
+```
+4. **Never commit `config.php`** — already in `.gitignore`
+
 ### Nginx Proxy Manager
 1. Add Proxy Host: `mikhmon.yourdomain.com` → `http://mikhmon:8080`
 2. SSL: Let's Encrypt wildcard cert (`*.yourdomain.com`)
@@ -143,11 +170,34 @@ TZ=Asia/Makassar
 
 ---
 
+## 🔒 Security Notes
+
+### Credential Rotation Required
+The upstream repository contained hardcoded router credentials in `include/config.php` with weak XOR+base64 encryption (key=128). This fork:
+
+1. **Removed `config.php` from git history** via `git filter-repo`
+2. **Excluded from Docker image** via `.dockerignore`
+3. **Added `config.example.php`** as safe template
+4. **Updated `.gitignore`** to prevent future commits
+
+**If you used the default credentials from upstream, rotate passwords on these MikroTik devices:**
+- Router `mikhmon` (user: `mikhmon`, pass: `icel`)
+- Router `Wai-Fi` @ `192.168.0.1` (user: `mikbotam`)
+
+### Image Security
+- Runs as non-root UID 1000
+- All capabilities dropped (`cap_drop: ALL`)
+- No new privileges (`no-new-privileges:true`)
+- Config mounts read-only
+- Secrets only in runtime bind mounts (not in image layers)
+
+---
+
 ## 📦 Backup / Restore
 
 ```bash
-# Backup
-tar -czf mikhmon-backup-$(date +%F).tar.gz data/ config/
+# Backup (includes router config)
+tar -czf mikhmon-backup-$(date +%F).tar.gz data/ config/ include/config.php
 
 # Restore
 tar -xzf mikhmon-backup-2026-12-14.tar.gz
@@ -353,4 +403,4 @@ Same as upstream (MIT) — see [LICENSE](LICENSE).
 ## 🙏 Credits
 
 - **Original author:** [laksa19](https://github.com/laksa19) — MikhMon V3
-- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing
+- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, security audit

@@ -2,8 +2,6 @@
 
 > **Fork of [laksa19/mikhmonv3](https://github.com/laksa19/mikhmonv3)** — added **RouterOS 7 support**, **production Docker image**, **GHCR publishing**, **reverse-proxy ready deployment**, and **security hardening**.
 
-> **⚠️ Security Audit (2026-12-14):** Removed `include/config.php` from image & git history. Hardcoded router credentials were found in upstream repo — **rotate passwords on affected MikroTik devices** (see [Security Notes](#-security-notes)).
-
 ---
 
 ## 🚀 Quick Start (Production)
@@ -177,29 +175,6 @@ php -r "require 'lib/routeros_api.class.php'; echo encrypt('your_password');"
 1. Add Proxy Host: `mikhmon.yourdomain.com` → `http://mikhmon:8080`
 2. SSL: Let's Encrypt wildcard cert (`*.yourdomain.com`)
 3. Enable: Force SSL, HTTP/2, HSTS, Block Common Exploits
-
----
-
-## 🔒 Security Notes
-
-### Credential Rotation Required
-The upstream repository contained hardcoded router credentials in `include/config.php` with weak XOR+base64 encryption (key=128). This fork:
-
-1. **Removed `config.php` from git history** via `git filter-repo`
-2. **Excluded from Docker image** via `.dockerignore`
-3. **Added `config.example.php`** as safe template
-4. **Updated `.gitignore`** to prevent future commits
-
-**If you used the default credentials from upstream, rotate passwords on these MikroTik devices:**
-- Router `mikhmon` (user: `mikhmon`, pass: `icel`)
-- Router `Wai-Fi` @ `192.168.0.1` (user: `mikbotam`)
-
-### Image Security
-- Runs as non-root UID 1000
-- All capabilities dropped (`cap_drop: ALL`)
-- No new privileges (`no-new-privileges:true`)
-- Config mounts read-only (except `config.php` which is writable for UI edits)
-- Secrets only in runtime bind mounts (not in image layers)
 
 ---
 
@@ -413,4 +388,4 @@ Same as upstream (MIT) — see [LICENSE](LICENSE).
 ## 🙏 Credits
 
 - **Original author:** [laksa19](https://github.com/laksa19) — MikhMon V3
-- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, security audit, config.php fix
+- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, config.php fix

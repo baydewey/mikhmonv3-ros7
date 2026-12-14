@@ -16,13 +16,13 @@ services:
       - TZ=Asia/Makassar
     volumes:
       - ./data:/var/lib/mikhmon
-      - ./logs:/var/log/nginx
-      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./config/default.conf:/etc/nginx/http.d/default.conf:ro
-      - ./config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
-      - ./config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
-      - ./config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
-      - ./include/config.php:/var/www/html/include/config.php
+      - ./data/logs:/var/log/nginx
+      - ./data/config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./data/config/default.conf:/etc/nginx/http.d/default.conf:ro
+      - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+      - ./data/config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
+      - ./data/config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
+      - ./data/include/config.php:/var/www/html/include/config.php
     networks:
       - reverseproxy-nw
     labels:

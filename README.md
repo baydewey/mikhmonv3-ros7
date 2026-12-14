@@ -11,19 +11,19 @@
 git clone https://github.com/baydewey/mikhmonv3-ros7.git
 cd mikhmonv3-ros7
 
-# 2. Create data/config directories
-mkdir -p data logs config include
+# 2. Create data directory (all configs go inside ./data/)
+mkdir -p data/config data/include
 
 # 3. Extract config templates from image (one-time)
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/nginx.conf > config/nginx.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/http.d/default.conf > config/default.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/supervisord.conf > config/supervisord.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > config/php-fpm.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > config/www.conf
+docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/nginx.conf > data/config/nginx.conf
+docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/http.d/default.conf > data/config/default.conf
+docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/supervisord.conf > data/config/supervisord.conf
+docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
+docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
 
 # 4. Create router config from template
-cp include/config.example.php include/config.php
-# Edit include/config.php with your router credentials (NOT committed to git)
+cp include/config.example.php data/include/config.php
+# Edit data/include/config.php with your router credentials (NOT committed to git)
 
 # 5. Deploy with Docker Compose
 docker compose up -d
@@ -67,18 +67,20 @@ docker pull ghcr.io/baydewey/mikhmon:latest
 
 ## 📁 Persistent Data (Bind Mounts)
 
+All bind mounts are under `./data/` for simple backup/restore:
+
 | Host Path | Container Path | Purpose |
 |-----------|----------------|---------|
 | `./data` | `/var/lib/mikhmon` | **SQLite database** (`settings.db`) — routers, users, profiles, vouchers, sales |
-| `./logs` | `/var/log/nginx` | Nginx access/error logs |
-| `./config/nginx.conf` | `/etc/nginx/nginx.conf` | Nginx main config (ro) |
-| `./config/default.conf` | `/etc/nginx/http.d/default.conf` | Nginx vhost (ro) |
-| `./config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
-| `./config/php-fpm.conf` | `/usr/local/etc/php-fpm.conf` | PHP-FPM main (ro) |
-| `./config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
-| `./include/config.php` | `/var/www/html/include/config.php` | Router credentials (**rw**, **gitignored**) |
+| `./data/logs` | `/var/log/nginx` | Nginx access/error logs |
+| `./data/config/nginx.conf` | `/etc/nginx/nginx.conf` | Nginx main config (ro) |
+| `./data/config/default.conf` | `/etc/nginx/http.d/default.conf` | Nginx vhost (ro) |
+| `./data/config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
+| `./data/config/php-fpm.conf` | `/usr/local/etc/php-fpm.conf` | PHP-FPM main (ro) |
+| `./data/config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
+| `./data/include/config.php` | `/var/www/html/include/config.php` | Router credentials (**rw**, **gitignored**) |
 
-> **Backup:** Copy `./data/settings.db` + `./include/config.php` — contains all router credentials, user profiles, hotspot/PPP/voucher config, sales records.
+> **Backup:** Copy `./data/` — contains database, logs, configs, and router credentials.
 
 ---
 
@@ -104,13 +106,13 @@ services:
       - TZ=Asia/Makassar
     volumes:
       - ./data:/var/lib/mikhmon
-      - ./logs:/var/log/nginx
-      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./config/default.conf:/etc/nginx/http.d/default.conf:ro
-      - ./config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
-      - ./config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
-      - ./config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
-      - ./include/config.php:/var/www/html/include/config.php
+      - ./data/logs:/var/log/nginx
+      - ./data/config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./data/config/default.conf:/etc/nginx/http.d/default.conf:ro
+      - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+      - ./data/config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
+      - ./data/config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
+      - ./data/include/config.php:/var/www/html/include/config.php
     networks:
       - reverseproxy-nw
     labels:
@@ -181,8 +183,8 @@ php -r "require 'lib/routeros_api.class.php'; echo encrypt('your_password');"
 ## 📦 Backup / Restore
 
 ```bash
-# Backup (includes router config)
-tar -czf mikhmon-backup-$(date +%F).tar.gz data/ config/ include/config.php
+# Backup (single directory — everything inside ./data/)
+tar -czf mikhmon-backup-$(date +%F).tar.gz data/
 
 # Restore
 tar -xzf mikhmon-backup-2026-12-14.tar.gz

@@ -21,12 +21,7 @@ docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/super
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
 
-# 4. Create admin config from template (router added via UI later)
-cp include/config.example.php data/include/config.php
-# data/include/config.php is writable by container (UID 1000) for UI edits
-# Router API: Login → Sessions → Add Router
-
-# 5. Deploy with Docker Compose
+# 4. Deploy with Docker Compose (config.php auto-created from template on first run)
 docker compose up -d
 ```
 

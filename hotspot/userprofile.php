@@ -133,7 +133,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	if ($price == "" || $price == "0") {
 		echo "";
 	} else {
-		if ($currency == in_array($currency, $cekindo['indo'])) {
+		if (in_array($currency, $cekindo['indo'])) {
 			echo number_format((float)$price, 0, ",", ".");
 		} else {
 			echo number_format((float)$price, 2);
@@ -148,7 +148,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	if ($price == "" || $price == "0") {
 		echo "";
 	} else {
-		if ($currency == in_array($currency, $cekindo['indo'])) {
+		if (in_array($currency, $cekindo['indo'])) {
 			echo number_format((float)$price, 0, ",", ".");
 		} else {
 			echo number_format((float)$price, 2);

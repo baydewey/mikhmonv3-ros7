@@ -226,7 +226,7 @@ $getquickprint = $API->comm("/system/script/print", array("?name" => "$quickprin
 	$qrcode = 'https://chart.googleapis.com/chart?cht=qr&chs=100x100&chld=L|0&chl=' . $chl . '&choe=utf-8';
 	//$qrcode = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='.$chl;
 
-if ($currency == in_array($currency, $cekindo['indo'])) {
+if (in_array($currency, $cekindo['indo'])) {
   $pricebt = $currency . " " . number_format($price, 0, ",", ".");
   if (substr($getvalid, -1) == "d") {
     $validity = substr($getvalid, 0, -1) . "Hari";

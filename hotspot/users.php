@@ -154,7 +154,7 @@ if (!isset($_SESSION["mikhmon"])) {
     var comm = document.getElementById('comment').value;
     var url = "./voucher/print.php?id="+comm+"&"+a+"="+b+"&session=<?= $session; ?>";
     if (comm === "" ){
-      <?php if ($currency == in_array($currency, $cekindo['indo'])) { ?>
+      <?php if (in_array($currency, $cekindo['indo'])) { ?>
       alert('Silakan pilih salah satu Comment terlebih dulu!');
       <?php
     } else { ?>

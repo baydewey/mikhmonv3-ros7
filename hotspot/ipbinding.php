@@ -113,7 +113,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
   	<header><h1>Help</h1></header>
   	<a style="font-weight:bold;" href="#" title="Close" class="modal-close">X</a>
 	<p> 
-		    <?php if ($currency == in_array($currency, $cekindo['indo'])) { ?>
+		    <?php if (in_array($currency, $cekindo['indo'])) { ?>
 		      <ul>
 		        <li>Masuk ke menu Hosts.</li>
 		        <li>Klik IP Address yang ingin di binding.</li>

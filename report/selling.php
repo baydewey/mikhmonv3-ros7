@@ -24,7 +24,21 @@ if (!isset($_SESSION["mikhmon"])) {
 
 	$idhr = $_GET['idhr'];
 	$idbl = $_GET['idbl'];
-	$idbl2 = explode("/",$idhr)[0].explode("/",$idhr)[2];
+
+	$monthNames = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
+	$monthValues = array(1 => "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12");
+	$monthAbbr = array("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+
+	// format lama MMMYYYY (nov2026) -> MMYYYY (112026)
+	if (strlen($idbl) > 0) {
+		$pos = array_search(strtolower(substr($idbl, 0, 3)), $monthAbbr);
+		if ($pos !== false) {
+			$idbl = $monthValues[$pos + 1] . substr($idbl, 3);
+		}
+	}
+
+	$idhrParts = explode("-", str_replace("/", "-", $idhr));
+	$idbl2 = (isset($idhrParts[1]) ? preg_replace('/\D/', '', $idhrParts[1]) : "") . (isset($idhrParts[0]) ? preg_replace('/\D/', '', $idhrParts[0]) : "");
 	if ($idhr != ""){
 		$_SESSION['report'] = "&idhr=".$idhr;
 	} elseif ($idbl != ""){
@@ -35,14 +49,28 @@ if (!isset($_SESSION["mikhmon"])) {
 	$_SESSION['idbl'] = $idbl;
 	$remdata = ($_POST['remdata']);
 	$prefix = $_GET['prefix'];
-	
+
+	// nilai terpilih untuk filter tanggal/bulan/tahun
+	$selDay = isset($idhrParts[2]) ? preg_replace('/\D/', '', $idhrParts[2]) : "";
+	$selMonth = isset($idhrParts[1]) ? preg_replace('/\D/', '', $idhrParts[1]) : "";
+	$selYear = isset($idhrParts[0]) ? preg_replace('/\D/', '', $idhrParts[0]) : "";
+	if ($selMonth === "" && strlen($idbl) > 0) {
+		$selMonth = preg_replace('/\D/', '', substr($idbl, 0, 2));
+		$selYear = preg_replace('/\D/', '', substr($idbl, 2));
+	}
+	if ($selMonth === "" || !isset($monthNames[(int)$selMonth])) {
+		$selMonth = $monthValues[date("n")];
+	}
+	if (strlen($selYear) !== 4) {
+		$selYear = date("Y");
+	}
 
 	$gettimezone = $API->comm("/system/clock/print");
 	$timezone = $gettimezone[0]['time-zone-name'];
 	date_default_timezone_set($timezone);
 
 	if (isset($remdata)) {
-		if (strlen($idhr) > "0") {
+		if (strlen($idhr) > 0) {
 			if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 				$API->write('/system/script/print', false);
 				$API->write('?source=' . $idhr . '', false);
@@ -55,7 +83,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 				}
 			}
-		} elseif (strlen($idbl) > "0") {
+		} elseif (strlen($idbl) > 0) {
 			if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 				$API->write('/system/script/print', false);
 				$API->write('?owner=' . $idbl . '', false);
@@ -78,7 +106,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	} else {
 		$fprefix = "";
 	}
-	if (strlen($idhr) > "0") {
+	if (strlen($idhr) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?source" => "$idhr",
@@ -88,7 +116,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = $idhr;
 		$shf = "hidden";
 		$shd = "inline-block";
-	} elseif (strlen($idbl) > "0") {
+	} elseif (strlen($idbl) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?owner" => "$idbl",
@@ -98,7 +126,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = $idbl;
 		$shf = "hidden";
 		$shd = "inline-block";
-	} elseif ($idhr == "" || $idbl == "") {
+	} else {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?comment" => "mikhmon",
@@ -108,18 +136,27 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = "all";
 		$shf = "text";
 		$shd = "none";
-	} elseif (strlen($idbl) > "0" ) {
-		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
-			$getData = $API->comm("/system/script/print", array(
-				"?owner" => "$idbl",
-			));
-			$TotalReg = count($getData);
-		}
-		$filedownload = $idbl;
-		$shf = "hidden";
-		$shd = "inline-block";
 	}
-	
+
+	// judul laporan dengan nama bulan
+	$reportPeriod = "";
+	if (strlen($idhr) > 0) {
+		$reportPeriod = (int)$selDay . " " . $monthNames[(int)$selMonth] . " " . $selYear;
+	} elseif (strlen($idbl) > 0) {
+		$reportPeriod = $monthNames[(int)$selMonth] . " " . $selYear;
+	}
+	$reportTitle = trim($_selling_report . " " . $reportPeriod);
+	if ($prefix != "") {
+		$reportTitle .= " prefix [" . $prefix . "]";
+	}
+
+	// URL untuk tombol print / resume / download (aman untuk JS)
+	$printUrl = './report/print.php?' . http_build_query(array_filter(array(
+		'idhr' => $idhr, 'idbl' => $idbl, 'prefix' => $prefix, 'session' => $session
+	), function ($v) { return $v !== ""; }));
+	$resumeUrl = './?report=resume-report&idbl=' . $idbl . '&session=' . $session;
+	$csvName = 'report-mikhmon-' . $filedownload . $fprefix . '.csv';
+	$jsFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
 }
 ?>
 		<script>
@@ -187,29 +224,36 @@ function number_format(number, decimals, dec_point, thousands_sep) {
 }
         
 		window.onload=function() {
+          var table = document.getElementById("dataTable");
+          if (!table) { return; }
+          var tbody = table.querySelector("tbody");
+          var rows = tbody ? tbody.rows : [];
           var sum = 0;
-          var dataTable = document.getElementById("selling");
-          
-          // use querySelector to find all second table cells
-          var cells = document.querySelectorAll("td + td + td + td + td + td");
-          for (var i = 0; i < cells.length; i++)
-          sum+=parseFloat(cells[i].firstChild.data);
-          
+
+          // hitung total dari kolom harga (kolom terakhir) pada tabel laporan saja
+          for (var i = 0; i < rows.length; i++) {
+            var cells = rows[i].querySelectorAll("td");
+            var priceCell = cells[cells.length - 1];
+            if (!priceCell) { continue; }
+            var price = parseFloat((priceCell.textContent || "").trim());
+            if (!isNaN(price)) { sum += price; }
+          }
+
           var th = document.getElementById('total');
-    <?php if ($currency == in_array($currency, $cekindo['indo'])) {
-      echo 'th.innerHTML = "'.$currency.' " + number_format(th.innerHTML + (sum),"","",".") ;';
-		} else {
-			echo 'th.innerHTML = "'.$currency.' " + number_format(th.innerHTML + (sum),2,".",",") ;';
-		} ?>
-		
-		var tables = document.getElementsByTagName('tbody');
-    var table = tables[tables.length -1];
-    var rows = table.rows;
-    for(var i = 0, td; i < rows.length; i++){
-        td = document.createElement('td');
-        td.appendChild(document.createTextNode(i + 1));
-        rows[i].insertBefore(td, rows[i].firstChild);
-    }
+          if (th) {
+    <?php if (in_array($currency, $cekindo['indo'])) { ?>
+            th.innerHTML = <?= json_encode($currency . " ", $jsFlags); ?> + number_format(sum, "", "", ".");
+    <?php } else { ?>
+            th.innerHTML = <?= json_encode($currency . " ", $jsFlags); ?> + number_format(sum, 2, ".", ",");
+    <?php } ?>
+          }
+
+          // nomor urut kolom No. pada tbody tabel ini
+          for (var i = 0; i < rows.length; i++) {
+            var td = document.createElement('td');
+            td.appendChild(document.createTextNode(i + 1));
+            rows[i].insertBefore(td, rows[i].firstChild);
+          }
         }
 		</script>
 
@@ -217,7 +261,7 @@ function number_format(number, decimals, dec_point, thousands_sep) {
 $(document).ready(function(){
   $("#openResume").click(function(){
     notify("Calculating data");
-    window.location = "./?report=resume-report&idbl=<?= $idbl;?>&session=<?= $session;?>"
+    window.location = <?= json_encode($resumeUrl, $jsFlags); ?>
   });
 });
 </script>
@@ -225,7 +269,7 @@ $(document).ready(function(){
 <div class="col-12">
 <div class="card">
 <div class="card-header">
-	<h3><i class=" fa fa-money"></i> <?= $_selling_report ?> <?= ucfirst($idhr) . ucfirst(substr($idbl,0,3).' '.substr($idbl,3,5));	if ($prefix != "") {echo " prefix [" . $prefix . "]";} ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3>
+	<h3><i class=" fa fa-money"></i> <?= htmlspecialchars($reportTitle, ENT_QUOTES, 'UTF-8') ?> <small id="loader" style="display: none;" ><i><i class='fa fa-circle-o-notch fa-spin'></i> <?= $_processing ?> </i></small></h3>
 </div>
 <div class="card-body">
 <div class="row">
@@ -234,12 +278,14 @@ $(document).ready(function(){
 		<div style="padding-bottom: 5px; padding-top: 5px;">
 		  <input id="filterTable" type="text" class="form-control" style="float:left; margin-top: 6px; max-width: 150px;" placeholder="<?= $_search ?>">&nbsp;
 		  <button name="help" class="btn bg-primary" onclick="location.href='#help';" title="Help"><i class="fa fa-question"></i> <?= $_help ?></button>
-		  <button class="btn bg-primary" onclick="exportTableToCSV('report-mikhmon-<?= $filedownload . $fprefix; ?>.csv')" title="Download selling report"><i class="fa fa-download"></i> CSV</button>
+		  <button class="btn bg-primary" onclick='exportTableToCSV(<?= json_encode($csvName, $jsFlags); ?>)' title="Download selling report"><i class="fa fa-download"></i> CSV</button>
 			<button class="btn bg-primary" onclick="location.href='./?report=selling&session=<?= $session; ?>';" title="Reload all data"><i class="fa fa-search"></i> <?= $_all ?></button>
-			<?php if(!empty($idbl)){echo '<button name="resume" id="openResume" class="btn bg-primary"title="Resume Report"><i class="fa fa-area-chart"></i> '.$_resume.'</button>';}else{
-				echo '<a class="btn bg-primary" href="./?report=selling&idbl='.$idbl2.'&session='.$session.'" title="Show '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'"><i class="fa fa-search"></i> '.ucfirst(substr($idbl2,0,3).' '.substr($idbl2,3,5)).'</a>';}?>
-		  <button name="print" class="btn bg-primary" onclick="window.open('./report/print.php?<?= explode("?report=selling&",$url)[1] ?>','_blank');" title="Print"><i class="fa fa-print"></i> <?= $_print ?></button>
-		  <button style="display: <?= $shd; ?>;" name="remdata" class="btn bg-danger" onclick="location.href='#remdata';" title="Delete Data <?= $filedownload; ?>"><i class="fa fa-trash"></i> <?= $_delete_data.' '. $filedownload; ?></button>
+			<?php if(!empty($idbl)){echo '<button name="resume" id="openResume" class="btn bg-primary" title="Resume Report"><i class="fa fa-area-chart"></i> '.$_resume.'</button>';}else{
+				$mm = (int)substr($idbl2, 0, 2);
+				$allLabel = (isset($monthNames[$mm]) ? $monthNames[$mm] : substr($idbl2, 0, 2)) . ' ' . substr($idbl2, 2, 4);
+				echo '<a class="btn bg-primary" href="./?report=selling&idbl='.urlencode($idbl2).'&session='.urlencode($session).'" title="Show '.htmlspecialchars($allLabel, ENT_QUOTES, 'UTF-8').'"><i class="fa fa-search"></i> '.htmlspecialchars($allLabel, ENT_QUOTES, 'UTF-8').'</a>';}?>
+		  <button name="print" class="btn bg-primary" onclick='window.open(<?= json_encode($printUrl, $jsFlags); ?>, "_blank");' title="Print"><i class="fa fa-print"></i> <?= $_print ?></button>
+		  <button style="display: <?= $shd; ?>;" name="remdata" class="btn bg-danger" onclick="location.href='#remdata';" title="Delete Data <?= htmlspecialchars($filedownload, ENT_QUOTES, 'UTF-8'); ?>"><i class="fa fa-trash"></i> <?= $_delete_data.' '. htmlspecialchars($filedownload, ENT_QUOTES, 'UTF-8'); ?></button>
 		  <button  id="remSelected" style="display: none;" class="btn bg-red" onclick="MikhmonRemoveReportSelected()"><i class="fa fa-trash"></i> <span id="selected"></span> <?= $_selected ?></button>
 		</div>
 	</div>
@@ -248,66 +294,34 @@ $(document).ready(function(){
 			<div class="input-group-1 col-box-2">
 			<select style="padding:5px;" class="group-item group-item-l" title="<?= $_days ?>" id="D">
         			<?php
-										$day = explode("/", $idhr)[1];
-										if ($day != "") {
-											echo "<option value='" . $day . "'>" . $day . "</option>";
-										}
-										echo "<option value=''>Day</option>";
-
-										for ($x = 1; $x <= 31; $x++) {
-											if (strlen($x) == 1) {
-												$x = "0" . $x;
-											} else {
-												$x = $x;
-											}
-											echo "<option value='" . $x . "'>" . $x . "</option>";
-										}
-										?>
+					echo "<option value=''" . ($selDay === "" ? " selected" : "") . ">Day</option>";
+					for ($x = 1; $x <= 31; $x++) {
+						$d = str_pad($x, 2, "0", STR_PAD_LEFT);
+						echo "<option value='" . $d . "'" . ($d === $selDay ? " selected" : "") . ">" . $d . "</option>";
+					}
+					?>
     		</select>
 			</div>
 			<div class="input-group-2 col-box-4">
 			<select style="padding:5px;" class="group-item group-item-md" title="Month" id="M">
         			<?php
-										$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
-										$idblf = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
-										$month = explode("/", $idhr)[0];
-										$month1 = substr($idbl, 0, 3);
-
-										if ($month != "") {
-											$fm = array_search($month, $idbls);
-											echo "<option value='" . $month . "'>" . $idblf[$fm] . "</option>";
-										} elseif ($month1 != "") {
-											$fm = array_search($month1, $idbls);
-											echo "<option value=" . $month1 . ">" . $idblf[$fm] . "</option>";
-										} else {
-											echo "<option value=" . $idbls[date("n")] . ">" . $idblf[date("n")] . "</option>";
-										}
-										for ($x = 1; $x <= 12; $x++) {
-											echo "<option value='" . $idbls[$x] . "''>" . $idblf[$x] . "</option>";
-										}
-										?>
+					for ($x = 1; $x <= 12; $x++) {
+						echo "<option value='" . $monthValues[$x] . "'" . ($monthValues[$x] === $selMonth ? " selected" : "") . ">" . $monthNames[$x] . "</option>";
+					}
+					?>
     		</select>
 			</div>
 			<div class="input-group-2 col-box-3">
 			<select style="padding:5px;" class="group-item group-item-md" title="Year" id="Y">
         			<?php
-										$year = explode("/", $idhr)[2];
-										$year1 = substr($idbl, 3, 4);
-
-										if ($year != "") {
-											echo "<option>" . $year . "</option>";
-										} elseif ($year1 != "") {
-											echo "<option>" . $year1 . "</option>";
-										}
-											echo "<option>" . date("Y") . "</option>";
-										
-										for ($Y = 2018; $Y <= date("Y"); $Y++) {
-											if ($Y == date("Y")) {
-											} else {
-												echo "<option value='" . $Y . "''>" . $Y . "</option>";
-											}
-										}
-										?>
+					$yearEnd = (int)date("Y");
+					if ($selYear !== "" && ((int)$selYear < 2018 || (int)$selYear > $yearEnd)) {
+						echo "<option value='" . htmlspecialchars($selYear, ENT_QUOTES, 'UTF-8') . "' selected>" . htmlspecialchars($selYear, ENT_QUOTES, 'UTF-8') . "</option>";
+					}
+					for ($Y = 2018; $Y <= $yearEnd; $Y++) {
+						echo "<option value='" . $Y . "'" . ((string)$Y === $selYear ? " selected" : "") . ">" . $Y . "</option>";
+					}
+					?>
     		</select>
 			</div>
             <div class="input-group-2 col-box-3">
@@ -319,12 +333,13 @@ $(document).ready(function(){
 					var D = document.getElementById('D').value;
 					var M = document.getElementById('M').value;
 					var Y = document.getElementById('Y').value;
-					var X = document.getElementById('filterTable').value;
+					var X = encodeURIComponent(document.getElementById('filterTable').value);
+					var S = <?= json_encode($session, $jsFlags); ?>;
 
 					if(D !== ""){
-						window.location='./?report=selling&idhr='+M+'/'+D+'/'+Y+'&prefix='+X+'&session=<?= $session; ?>';
-					}else if(D === ""){
-						window.location='./?report=selling&idbl='+M+Y+'&prefix='+X+'&session=<?= $session; ?>';
+						window.location='./?report=selling&idhr='+Y+'-'+M+'-'+D+'&prefix='+X+'&session='+S;
+					}else{
+						window.location='./?report=selling&idbl='+M+Y+'&prefix='+X+'&session='+S;
 					}
 					
 				}
@@ -334,12 +349,12 @@ $(document).ready(function(){
 			<table id="dataTable" class="table table-bordered table-hover text-nowrap">
 				<thead class="thead-light">
 				<tr>
-				  <th colspan=5 ><?= $_selling_report ?> <?= $filedownload . $fprefix; ?><b style="font-size:0;">,,,,</b></th>
+				  <th colspan=5 ><?= $_selling_report ?> <?= htmlspecialchars($filedownload . $fprefix, ENT_QUOTES, 'UTF-8'); ?><b style="font-size:0;">,,,,</b></th>
 				  <th style="text-align:right;"><?= $_total ?></th>
 				  <th style="text-align:right;" id="total"></th>
 				</tr>
 				<tr>
-				  <th >&#8470;</th>
+				  <th >No.</th>
 					<th ><?= $_date ?></th>
 					<th ><?= $_time ?></th>
 					<th ><?= $_user_name ?></th>

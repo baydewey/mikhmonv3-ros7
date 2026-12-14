@@ -30,10 +30,17 @@ $session = $_GET['session'];
   include('../include/readcfg.php');
 
 $idbl = $_GET['idbl'];
-$thisM = substr($idbl,0,3);
-$thisY = substr($idbl,-4);
-
 $ms = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+
+$thisM = strtolower(substr($idbl, 0, 3));
+if (!in_array($thisM, $ms)) {
+	$mm = (int)substr($idbl, 0, 2);
+	$thisM = isset($ms[$mm]) ? $ms[$mm] : $ms[date("n")];
+}
+$thisY = substr($idbl, -4);
+if (strlen($thisY) !== 4 || !ctype_digit($thisY)) {
+	$thisY = date("Y");
+}
 $mn = array_search($thisM, $ms);
 
 // https://secure.php.net/manual/en/function.cal-days-in-month.php#38666
@@ -53,6 +60,7 @@ if ($mn == date("n")){
 function resume_per_day($date){
 $evalue =  explode($date,$_SESSION['dataresume']);
 $x = count($evalue);
+$result = 0;
 			for ($i = 0; $i < $x; $i++) {
 				$result += (int) $evalue[$i];
 			}
@@ -63,7 +71,7 @@ $totalvrc =  explode("/",$_SESSION['totalresume'])[0];
 $totalincome = explode("/",$_SESSION['totalresume'])[1];
 
 
-if ($currency == in_array($currency, $cekindo['indo'])) {
+if (in_array($currency, $cekindo['indo'])) {
   $totalreport = "Total " . $totalvrc . "vcr : " . $currency . " " . number_format((float)$totalincome, 0, ",", ".");
 
 } else {

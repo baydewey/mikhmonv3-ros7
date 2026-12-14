@@ -26,8 +26,26 @@ if (!isset($_SESSION["mikhmon"])) {
 	$idbl = $_GET['idbl'];
 	$remdata = ($_POST['remdata']);
 
+	$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+	$monthNames = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
+	$dateParts = explode("/", str_replace("-", "/", $idhr));
+	$selDay = isset($dateParts[1]) ? preg_replace('/\D/', '', $dateParts[1]) : "";
+	$selMonth = isset($dateParts[0]) ? preg_replace('/[^a-z0-9]/i', '', $dateParts[0]) : "";
+	$selYear = isset($dateParts[2]) ? preg_replace('/\D/', '', $dateParts[2]) : "";
+	if ($selMonth === "" && strlen($idbl) > 0) {
+		$selMonth = substr($idbl, 0, 3);
+		$selYear = substr($idbl, 3, 4);
+	}
+	if (!in_array($selMonth, $idbls)) {
+		$selMonth = $idbls[date("n")];
+	}
+	if ($selYear === "") {
+		$selYear = date("Y");
+	}
+	$jsFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
 
-	if (strlen($idhr) > "0") {
+
+	if (strlen($idhr) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$API->write('/system/script/print', false);
 			$API->write('?=source=' . $idhr . '');
@@ -37,7 +55,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = $idhr;
 		$shf = "hidden";
 		$shd = "text";
-	} elseif (strlen($idbl) > "0") {
+	} elseif (strlen($idbl) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$API->write('/system/script/print', false);
 			$API->write('?=owner=' . $idbl . '');
@@ -58,6 +76,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$shf = "text";
 		$shd = "hidden";
 	}
+	$csvName = 'user-log-mikhmon-' . $filedownload . '.csv';
 }
 ?>
 		<script>
@@ -105,73 +124,41 @@ if (!isset($_SESSION["mikhmon"])) {
 	<div>
 		<div style="padding-bottom: 5px; padding-top: 5px; display: table-row;">	   
 		  <input id="filterTable" type="text" class="form-control" style="float:left; margin-top: 6px; max-width: 150px;" placeholder="Search..">&nbsp;
-		  <button class="btn bg-primary " onclick="exportTableToCSV('user-log-mikhmon-<?= $filedownload; ?>.csv')" title="Download user log"><i class="fa fa-download"></i> CSV</button>
-		  <button class="btn bg-primary " onclick="location.href='./?report=userlog&session=<?= $session; ?>';" title="Reload all data"><i class="fa fa-search"></i> <?= $_all ?></button>
+		  <button class="btn bg-primary " onclick='exportTableToCSV(<?= json_encode($csvName, $jsFlags); ?>)' title="Download user log"><i class="fa fa-download"></i> CSV</button>
+		  <button class="btn bg-primary " onclick='location.href=<?= json_encode('./?report=userlog&session=' . $session, $jsFlags); ?>;' title="Reload all data"><i class="fa fa-search"></i> <?= $_all ?></button>
 		</div>
 		<div class="input-group mr-b-10">  
 			<div class="input-group-1 col-box-2">
 			<select style="padding:5px;" class="group-item group-item-l" title="Day" id="D">
         			<?php
-										$day = explode("/", $idhr)[1];
-										if ($day != "") {
-											echo "<option value='" . $day . "'>" . $day . "</option>";
-										}
-										echo "<option value=''>Day</option>";
-
-										for ($x = 1; $x <= 31; $x++) {
-											if (strlen($x) == 1) {
-												$x = "0" . $x;
-											} else {
-												$x = $x;
-											}
-											echo "<option value='" . $x . "'>" . $x . "</option>";
-										}
-										?> 
+					echo "<option value=''" . ($selDay === "" ? " selected" : "") . ">Day</option>";
+					for ($x = 1; $x <= 31; $x++) {
+						$d = str_pad($x, 2, "0", STR_PAD_LEFT);
+						echo "<option value='" . $d . "'" . ($d === $selDay ? " selected" : "") . ">" . $d . "</option>";
+					}
+					?> 
     		</select>
 			</div>
 			<div class="input-group-2 col-box-4">
 			<select style="padding:5px;" class="group-item group-item-md" title="Month" id="M">
         			<?php 
-										$idbls = array(1 => "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
-										$idblf = array(1 => "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
-										$month = explode("/", $idhr)[0];
-										$month1 = substr($idbl, 0, 3);
-
-										if ($month != "") {
-											$fm = array_search($month, $idbls);
-											echo "<option value='" . $month . "'>" . $idblf[$fm] . "</option>";
-										} elseif ($month1 != "") {
-											$fm = array_search($month1, $idbls);
-											echo "<option value=" . $month1 . ">" . $idblf[$fm] . "</option>";
-										} else {
-											echo "<option value=" . $idbls[date("n")] . ">" . $idblf[date("n")] . "</option>";
-										}
-										for ($x = 1; $x <= 12; $x++) {
-											echo "<option value='" . $idbls[$x] . "''>" . $idblf[$x] . "</option>";
-										}
-										?> 
+					for ($x = 1; $x <= 12; $x++) {
+						echo "<option value='" . $idbls[$x] . "'" . ($idbls[$x] === $selMonth ? " selected" : "") . ">" . $monthNames[$x] . "</option>";
+					}
+					?> 
     		</select>
 			</div>
 			<div class="input-group-2 col-box-3">
 			<select style="padding:5px;" class="group-item group-item-md" title="Year" id="Y">
         			<?php 
-										$year = explode("/", $idhr)[2];
-										$year1 = substr($idbl, 3, 4);
-
-										if ($year != "") {
-											echo "<option>" . $year . "</option>";
-										} elseif ($year1 != "") {
-											echo "<option>" . $year1 . "</option>";
-										} else {
-											echo "<option>" . date("Y") . "</option>";
-										}
-										for ($Y = 2018; $Y <= date("Y"); $Y++) {
-											if ($Y == date("Y")) {
-											} else {
-												echo "<option value='" . $Y . "''>" . $Y . "</option>";
-											}
-										}
-										?> 
+					$yearEnd = (int)date("Y");
+					if ($selYear !== "" && ((int)$selYear < 2018 || (int)$selYear > $yearEnd)) {
+						echo "<option value='" . htmlspecialchars($selYear, ENT_QUOTES, 'UTF-8') . "' selected>" . htmlspecialchars($selYear, ENT_QUOTES, 'UTF-8') . "</option>";
+					}
+					for ($Y = 2018; $Y <= $yearEnd; $Y++) {
+						echo "<option value='" . $Y . "'" . ((string)$Y === $selYear ? " selected" : "") . ">" . $Y . "</option>";
+					}
+					?> 
     		</select>
 			</div>
             <div class="input-group-2 col-box-3">	
@@ -183,11 +170,12 @@ if (!isset($_SESSION["mikhmon"])) {
 					var D = document.getElementById('D').value;
 					var M = document.getElementById('M').value;
 					var Y = document.getElementById('Y').value;
+					var S = <?= json_encode($session, $jsFlags); ?>;
 
 					if(D !== ""){
-						window.location='./?report=userlog&idhr='+M+'/'+D+'/'+Y+'&session=<?= $session; ?>';
-					}else if(D === ""){
-						window.location='./?report=userlog&idbl='+M+Y+'&session=<?= $session; ?>';
+						window.location='./?report=userlog&idhr='+M+'/'+D+'/'+Y+'&session='+S;
+					}else{
+						window.location='./?report=userlog&idbl='+M+Y+'&session='+S;
 					}
 				}
 			</script>

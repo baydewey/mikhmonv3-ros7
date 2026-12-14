@@ -79,13 +79,13 @@ if (!isset($_SESSION["mikhmon"])) {
  
   
     if($getsprice == "0" && $getprice != "0"){
-      if ($currency == in_array($currency, $cekindo['indo'])) {
+      if (in_array($currency, $cekindo['indo'])) {
         $price = $currency . " " . number_format((float)$getprice, 0, ",", ".");
       } else {
         $price = $currency . " " . number_format((float)$getprice, 2);
       }
     }else if($getsprice != "0"){
-      if ($currency == in_array($currency, $cekindo['indo'])) {
+      if (in_array($currency, $cekindo['indo'])) {
         $price = $currency . " " . number_format((float)$getsprice, 0, ",", ".");
       } else {
         $price = $currency . " " . number_format((float)$getsprice, 2);

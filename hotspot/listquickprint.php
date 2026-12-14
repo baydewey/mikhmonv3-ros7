@@ -327,7 +327,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
   $getprice = explode("_",$quickprintsource[12])[0];
   $getsprice = explode("_",$quickprintsource[12])[1];
   $userlock = $quickprintsource[13];
-  if ($currency == in_array($currency, $cekindo['indo'])) {
+  if (in_array($currency, $cekindo['indo'])) {
     $price = $currency . " " . number_format($getprice, 0, ",", ".");
     $sprice = $currency . " " . number_format($getsprice, 0, ",", ".");
 } else {

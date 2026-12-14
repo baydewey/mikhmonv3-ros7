@@ -41,7 +41,8 @@ if (!isset($_SESSION["mikhmon"])) {
 
 	$idhr = $_GET['idhr'];
 	$idbl = $_GET['idbl'];
-	$idbl2 = explode("/",$idhr)[0].explode("/",$idhr)[2];
+	$idhrParts = explode("-", str_replace("/", "-", $idhr));
+	$idbl2 = (isset($idhrParts[0]) ? preg_replace('/\D/', '', $idhrParts[0]) : "") . (isset($idhrParts[2]) ? preg_replace('/\D/', '', $idhrParts[2]) : "");
 	if ($idhr != ""){
 		$_SESSION['report'] = "&idhr=".$idhr;
 	} elseif ($idbl != ""){
@@ -56,6 +57,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	$range = $_GET['range'];
 	if(!empty($range)){$trange = "[".$range."]";}
 	
+	$jsFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
 	$pcomment = substr($prefix, 0,2);
 	if($pcomment == "!!"){
 		$fcomment = explode("!!",$prefix)[1];
@@ -66,7 +68,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	date_default_timezone_set($timezone);
 
 	if (isset($remdata)) {
-		if (strlen($idhr) > "0") {
+		if (strlen($idhr) > 0) {
 			if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 				$API->write('/system/script/print', false);
 				$API->write('?source=' . $idhr . '', false);
@@ -79,7 +81,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 				}
 			}
-		} elseif (strlen($idbl) > "0") {
+		} elseif (strlen($idbl) > 0) {
 			if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 				$API->write('/system/script/print', false);
 				$API->write('?owner=' . $idbl . '', false);
@@ -104,7 +106,7 @@ if (!isset($_SESSION["mikhmon"])) {
 	} else {
 		$fprefix = "";
 	}
-	if (strlen($idhr) > "0") {
+	if (strlen($idhr) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?source" => "$idhr",
@@ -114,7 +116,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = $idhr;
 		$shf = "hidden";
 		$shd = "inline-block";
-	} elseif (strlen($idbl) > "0") {
+	} elseif (strlen($idbl) > 0) {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?owner" => "$idbl",
@@ -124,7 +126,7 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = $idbl;
 		$shf = "hidden";
 		$shd = "inline-block";
-	} elseif ($idhr == "" || $idbl == "") {
+	} else {
 		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
 			$getData = $API->comm("/system/script/print", array(
 				"?comment" => "mikhmon",
@@ -134,16 +136,6 @@ if (!isset($_SESSION["mikhmon"])) {
 		$filedownload = "all";
 		$shf = "text";
 		$shd = "none";
-	} elseif (strlen($idbl) > "0" ) {
-		if ($API->connect($iphost, $userhost, decrypt($passwdhost))) {
-			$getData = $API->comm("/system/script/print", array(
-				"?owner" => "$idbl",
-			));
-			$TotalReg = count($getData);
-		}
-		$filedownload = $idbl;
-		$shf = "hidden";
-		$shd = "inline-block";
 	}
 	
 }
@@ -235,32 +227,40 @@ function number_format(number, decimals, dec_point, thousands_sep) {
   return s.join(dec);
 }
 		window.onload=function() {
+          var table = document.getElementById("dataTable");
+          var rows = [];
           var sum = 0;
-          var dataTable = document.getElementById("selling");
-          
-          // use querySelector to find all second table cells
-          var cells = document.querySelectorAll("td + td + td + td + td + td");
-          for (var i = 0; i < cells.length; i++)
-          sum+=parseFloat(cells[i].firstChild.data);
-          
+          if (table) {
+            var tbody = table.querySelector("tbody");
+            rows = tbody ? tbody.rows : [];
+          }
+
+          // hitung total dari kolom harga (kolom terakhir) pada tabel laporan saja
+          for (var i = 0; i < rows.length; i++) {
+            var cells = rows[i].querySelectorAll("td");
+            var priceCell = cells[cells.length - 1];
+            if (!priceCell) { continue; }
+            var price = parseFloat((priceCell.textContent || "").trim());
+            if (!isNaN(price)) { sum += price; }
+          }
+
           var th = document.getElementById('total');
-          
-    <?php if ($currency == in_array($currency, $cekindo['indo'])) {
-      echo 'th.innerHTML = "'.$currency.' " + number_format(th.innerHTML + (sum),"","",".") ;';
-		} else {
-			echo 'th.innerHTML = "'.$currency.' " + number_format(th.innerHTML + (sum),2,".",",") ;';
-		} ?>
-		
-		var tables = document.getElementsByTagName('tbody');
-    var table = tables[tables.length -1];
-    var rows = table.rows;
-    for(var i = 0, td; i < rows.length; i++){
-        td = document.createElement('td');
-        td.appendChild(document.createTextNode(i + 1));
-        rows[i].insertBefore(td, rows[i].firstChild);
-    }
-        
-    window.print();
+          if (th) {
+    <?php if (in_array($currency, $cekindo['indo'])) { ?>
+            th.innerHTML = <?= json_encode($currency . " ", $jsFlags); ?> + number_format(sum, "", "", ".");
+    <?php } else { ?>
+            th.innerHTML = <?= json_encode($currency . " ", $jsFlags); ?> + number_format(sum, 2, ".", ",");
+    <?php } ?>
+          }
+
+          // nomor urut kolom No. pada tbody tabel ini
+          for (var i = 0; i < rows.length; i++) {
+            var td = document.createElement('td');
+            td.appendChild(document.createTextNode(i + 1));
+            rows[i].insertBefore(td, rows[i].firstChild);
+          }
+
+          window.print();
         }
         
 
@@ -276,7 +276,7 @@ function number_format(number, decimals, dec_point, thousands_sep) {
 				  <th style="text-align:right;" id="total"></th>
 				</tr>
 				<tr style="text-align:left;">
-				  <th >&#8470;</th>
+				  <th >No.</th>
 					<th ><?= $_date ?></th>
 					<th ><?= $_time ?></th>
 					<th ><?= $_user_name ?></th>

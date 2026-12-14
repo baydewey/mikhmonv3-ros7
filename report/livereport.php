@@ -50,7 +50,7 @@ include('../lang/'.$langid.'.php');
     $lreport = "style='display:block;'";
 // get selling report
     $thisD = date("d");
-    $thisM = strtolower(date("M"));
+    $thisM = date("m");
     $thisY = date("Y");
 
     if (strlen($thisD) == 1) {
@@ -59,7 +59,7 @@ include('../lang/'.$langid.'.php');
       $thisD = $thisD;
     }
 
-    $idhr = $thisM . "/" . $thisD . "/" . $thisY;
+    $idhr = $thisY . "-" . $thisM . "-" . $thisD;
     $idbl = $thisM . $thisY;
 
     $_SESSION[$session.'idhr'] = $idhr;
@@ -109,7 +109,7 @@ include('../lang/'.$langid.'.php');
                       <span >
                         <div id="reloadLreport">
                         <?php 
-                          if ($currency == in_array($currency, $cekindo['indo'])) {
+                          if (in_array($currency, $cekindo['indo'])) {
                             $dincome = number_format((float)$tHr, 0, ",", ".");
                             $mincome = number_format((float)$tBl, 0, ",", ".");
                             $_SESSION[$session.'dincome'] = $dincome;

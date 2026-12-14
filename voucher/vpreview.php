@@ -58,7 +58,7 @@ if (!isset($_SESSION["mikhmon"])) {
   $profile = "6Jam";
 
   
-if ($currency == in_array($currency, $cekindo['indo'])) {
+if (in_array($currency, $cekindo['indo'])) {
     $getprice = "5000";
     $price = $currency . " " . number_format((float)$getprice, 0, ",", ".");
 } else {

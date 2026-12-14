@@ -130,14 +130,14 @@ if (!isset($_SESSION["mikhmon"])) {
   }
   
   if($getsprice == "" && $getprice != ""){
-    if ($currency == in_array($currency, $cekindo['indo'])) {
+    if (in_array($currency, $cekindo['indo'])) {
       $waprice = $_price." : *" . $currency . " " . number_format((float)$getprice, 0, ",", ".") . "* %0A";
     } else {
       $waprice = $_price . " : *" . $currency . " " . number_format((float)$getprice) . "* %0A";
     }
     $btprice = $getprice;
   }else if($getsprice != ""){
-    if ($currency == in_array($currency, $cekindo['indo'])) {
+    if (in_array($currency, $cekindo['indo'])) {
       $waprice = $_price." : *" . $currency . " " . number_format((float)$getsprice, 0, ",", ".") . "* %0A";
     } else {
       $waprice = $_price . " : *" . $currency . " " . number_format((float)$getsprice) . "* %0A";
@@ -189,7 +189,7 @@ include('./include/quickbt.php');
  
 
 
-if ($currency == in_array($currency, $cekindo['indo'])) {
+if (in_array($currency, $cekindo['indo'])) {
   $pricebt = $currency . " " . number_format((float)$btprice, 0, ",", ".");
   if (substr($getvalid, -1) == "d") {
     $validity = substr($getvalid, 0, -1) . "Hari";
@@ -423,7 +423,7 @@ include('./voucher/printbt.php');
   <tr>
     <td class="align-middle"><?= $_price ?></td><td><input class="form-control" id="price" type="text" value="<?php if ($getprice == 0) {
       } else {
-        if ($currency == in_array($currency, $cekindo['indo'])) {
+        if (in_array($currency, $cekindo['indo'])) {
           echo $currency . " " . number_format((float)$getprice, 0, ",", ".");
         } else {
           echo $currency . " " . number_format((float)$getprice);
@@ -433,7 +433,7 @@ include('./voucher/printbt.php');
   <tr>
     <td class="align-middle"><?= $_selling_price ?></td><td><input class="form-control" id="price" type="text" value="<?php if ($getprice == 0) {
       } else {
-        if ($currency == in_array($currency, $cekindo['indo'])) {
+        if (in_array($currency, $cekindo['indo'])) {
           echo $currency . " " . number_format((float)$getsprice, 0, ",", ".");
         } else {
           echo $currency . " " . number_format((float)$getsprice);

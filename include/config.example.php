@@ -1,8 +1,26 @@
 <?php
 if(substr($_SERVER["REQUEST_URI"], -10) == "config.php"){header("Location:./");};
 
-// CONTOH KONFIGURASI — SALIN KE include/config.php DAN ISI DATA ROUTER ANDA
+// CONTOH KONFIGURASI — SALIN KE include/config.php DAN EDIT SESUAI KEBUTUHAN
 // JANGAN COMMIT FILE config.php KE GIT (sudah di .gitignore)
+
+// Default test config (admin: mikhmon/1234, router: router-mikhmon@192.168.0.1 mikhmon/1234)
+// GANTI PASSWORD SEBELUM PRODUKSI!
+$data['mikhmon'] = array ('1'=>'mikhmon<|<mikhmon','mikhmon>|>aWNlbA==');
+
+$data['router-mikhmon'] = array (
+  '1'=>'router-mikhmon!192.168.0.1',
+  'router-mikhmon@|@mikhmon',
+  'router-mikhmon#|#aWNlbA==',
+  'router-mikhmon%hotspot',
+  'router-mikhmon^hotspot.local',
+  'router-mikhmon&Rp',
+  'router-mikhmon*10',
+  'router-mikhmon(1',
+  'router-mikhmon)',
+  'router-mikhmon=60',
+  'router-mikhmon@!@enable'
+);
 
 /*
 Struktur array router:
@@ -10,25 +28,24 @@ $data['NAMA_ROUTER'] = array(
   '1' => 'NAMA_ROUTER!IP_ROUTER',           // format: NAMA!IP
   'NAMA_ROUTER@|@' => 'USERNAME_API',        // username API MikroTik
   'NAMA_ROUTER#|#' => 'PASSWORD_TERENKRIPSI', // gunakan fungsi encrypt() di bawah
-  'NAMA_ROUTER%...' => '...',                 // field tambahan (opsional)
+  'NAMA_ROUTER%...' => '...',                 // field tambahan (hotspot, dns, currency, dll)
 );
-*/
 
-// Contoh kosong:
-$data[''] = array ('1'=>'');
+// Field lengkap (urutan wajib):
+// [1] => 'nama!ip'
+// [2] => 'nama@|@username'
+// [3] => 'nama#|#encrypted_password'
+// [4] => 'nama%hotspot_name'
+// [5] => 'nama^dns_name'
+// [6] => 'nama&currency'
+// [7] => 'nama*reload_interval'
+// [8] => 'nama(iface'
+// [9] => 'nama)infolp'
+// [10] => 'nama=idle_timeout'
+// [11] => 'nama@!@livereport_enable'
 
 // Fungsi enkripsi (sama dengan lib/routeros_api.class.php)
-// Gunakan di script terpisah untuk generate password terenkripsi:
-/*
-function encrypt($string, $key=128) {
-    $result = '';
-    for($i=0, $k= strlen($string); $i<$k; $i++) {
-        $char = substr($string, $i, 1);
-        $keychar = substr($key, ($i % strlen($key))-1, 1);
-        $char = chr(ord($char)+ord($keychar));
-        $result .= $char;
-    }
-    return base64_encode($result);
-}
-echo encrypt('password_anda');
+// Jalankan di terminal untuk generate password terenkripsi:
+// php -r "require 'lib/routeros_api.class.php'; echo encrypt('password_anda');"
+// Password default '1234' = aWNlbA==
 */

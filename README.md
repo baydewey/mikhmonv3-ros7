@@ -7,87 +7,82 @@
 ## 🚀 Quick Start (Production)
 
 ```bash
-# 1. Clone this repo
+# 1. Clone repo
 git clone https://github.com/baydewey/mikhmonv3-ros7.git
 cd mikhmonv3-ros7
 
-# 2. Create data directory (all configs go inside ./data/)
-mkdir -p data/config data/include
+# 2. Create data directory & extract configs from image (one-time)
+mkdir -p data/{config,logs,nginx-logs,nginx-cache,run/nginx,run/php-fpm,include}
 
-# 3. Extract config templates from image (one-time)
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/nginx.conf > data/config/nginx.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/http.d/default.conf > data/config/default.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/supervisord.conf > data/config/supervisord.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
 docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
 
-# 4. Deploy with Docker Compose (config.php auto-created from template on first run)
+# 3. Copy ALL PHP include files (REQUIRED — prevents white screen)
+docker run --rm --entrypoint tar ghcr.io/baydewey/mikhmon:latest \
+  -czf - -C /var/www/html include/ | tar -xzf - -C data/
+
+# 4. Fix permissions (container runs as UID 1000)
+chown -R 1000:1000 data/
+
+# 5. Deploy — config.php auto-created from template on first run
 docker compose up -d
 ```
 
-### Default Credentials (Admin only — Router created via UI)
+### Default Credentials (Admin only — Router added via UI)
+| User | Password | Note |
+|------|----------|------|
+| `mikhmon` | `1234` | **Change immediately** in Pengaturan Admin |
 
-- **Mikhmon Admin:** `mikhmon` / `1234` (change immediately in production!)
-- **Router API:** Created on first deploy via **Sessions → Add Router** in UI
-
-> ⚠️ **No default router in image/repo.** Add your router via UI after login.
+> ⚠️ **No default router in image/repo.** Add via **Sessions → Tambah Router** after login.
 
 ### Access
-- **Local:** `http://localhost:8080` (add `ports: - "8080:8080"` to compose if needed)
-- **Production (via Nginx Proxy Manager):** `https://mikhmon.yourdomain.com`
-  - SSL: Let's Encrypt wildcard cert
-  - Force HTTPS + HSTS enabled
+| Environment | URL |
+|-------------|-----|
+| Local | `http://localhost:8080` (add `ports: - "8080:8080"` to compose) |
+| Production (Nginx Proxy Manager) | `https://mikhmon.yourdomain.com` — SSL via Let's Encrypt wildcard, Force HTTPS + HSTS |
 
 ---
 
 ## 🐳 Docker Image
 
-| Registry | Image | Tags |
-|----------|-------|------|
-| **GHCR** | `ghcr.io/baydewey/mikhmon` | `latest`, `v2` |
-
 ```bash
-docker pull ghcr.io/baydewey/mikhmon:latest
+docker pull ghcr.io/baydewey/mikhmon:latest  # sha256:4c65ccc4e6e2
 ```
 
-**Image details:**
-- Base: `php:8.3-fpm-alpine` + `nginx` + `supervisor`
-- Non-root user: `mikhmon` (UID 1000)
-- Capabilities dropped: `ALL`
-- Security: `no-new-privileges:true`
-- Exposed port: `8080` (internal) → map to host `127.0.0.1:8080` or via reverse proxy
-- **No `config.php` in image** — uses bind mount from host
-- **config.php is writable** — bind mount without `:ro` to allow UI edits (add/edit/delete routers)
+| Spec | Value |
+|------|-------|
+| Base | `php:8.3-fpm-alpine` + `nginx` + `supervisor` (all-in-one, ~256 MB) |
+| User | `mikhmon` (UID 1000, non-root) |
+| Security | `cap_drop: [ALL]`, `no-new-privileges:true`, read-only config mounts |
+| Port | 8080 (internal) → reverse proxy only |
+| DNS | 172.27.7.254 / 172.27.7.253 (AdGuardHome) |
+| No secrets | `config.php` excluded via `.dockerignore`, provided at runtime |
 
 ---
 
-## 📁 Persistent Data (Bind Mounts)
-
-All bind mounts are under `./data/` for simple backup/restore:
+## 📁 Persistent Data (All under `./data/`)
 
 | Host Path | Container Path | Purpose |
 |-----------|----------------|---------|
-| `./data` | `/var/lib/mikhmon` | **SQLite database** (`settings.db`) — routers, users, profiles, vouchers, sales |
-| `./data/logs` | `/var/log/nginx` | Nginx access/error logs + PHP-FPM error log |
+| `./data` | `/var/lib/mikhmon` | SQLite DB (`settings.db`) — routers, users, profiles, vouchers, sales |
+| `./data/logs` | `/var/log/nginx` | Nginx + PHP-FPM error logs |
 | `./data/nginx-logs` | `/var/lib/nginx/logs` | Nginx internal logs |
-| `./data/nginx-cache` | `/var/cache/nginx` | Nginx temp/cache files |
-| `./data/run/nginx` | `/run/nginx` | Nginx PID file |
-| `./data/run/php-fpm` | `/run/php-fpm` | PHP-FPM PID file |
-| `./data/config/nginx.conf` | `/etc/nginx/nginx.conf` | Nginx main config (ro) |
-| `./data/config/default.conf` | `/etc/nginx/http.d/default.conf` | Nginx vhost (ro) |
-| `./data/config/supervisord.conf` | `/etc/supervisor/conf.d/supervisord.conf` | Supervisor (ro) |
-| `./data/config/php-fpm.conf` | `/usr/local/etc/php-fpm.conf` | PHP-FPM main (ro) |
-| `./data/config/www.conf` | `/usr/local/etc/php-fpm.d/www.conf` | PHP-FPM pool (ro) |
-| `./data/include/config.php` | `/var/www/html/include/config.php` | Router credentials (**rw**, **gitignored**) |
+| `./data/nginx-cache` | `/var/cache/nginx` | Nginx temp/cache |
+| `./data/run/nginx` | `/run/nginx` | Nginx PID |
+| `./data/run/php-fpm` | `/run/php-fpm` | PHP-FPM PID |
+| `./data/config/*` | `/etc/...` | Nginx, Supervisor, PHP-FPM configs (ro) |
+| `./data/include/` | `/var/www/html/include/` | **All PHP includes + config.php (rw)** |
 
-> **Backup:** Copy `./data/` — contains database, logs, caches, PID files, configs, and router credentials.
+> **Backup:** `tar -czf mikhmon-backup-$(date +%F).tar.gz data/` — single directory contains everything.
 
 ---
 
-## ⚙️ Production compose.yaml
+## ⚙️ Production compose.yaml (included in repo)
 
 ```yaml
-# compose.yaml (included in this repo)
 services:
   mikhmon:
     image: ghcr.io/baydewey/mikhmon:latest
@@ -95,12 +90,12 @@ services:
     hostname: mikhmon
     restart: unless-stopped
     init: true
-    user: "1000:1000"           # non-root
-    cap_drop: [ALL]             # drop all caps
+    user: "1000:1000"
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     dns:
-      - 172.27.7.254            # AdGuardHome DNS
+      - 172.27.7.254
       - 172.27.7.253
     environment:
       - TZ=Asia/Makassar
@@ -116,7 +111,7 @@ services:
       - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
       - ./data/config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
       - ./data/config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
-      - ./data/include/config.php:/var/www/html/include/config.php
+      - ./data/include:/var/www/html/include
     networks:
       - reverseproxy-nw
     labels:
@@ -131,68 +126,16 @@ networks:
 
 ---
 
-## ✨ Fork Enhancements (Not in Upstream)
+## 🔧 Adding a Router (via UI)
 
-| Feature | Description |
-|---------|-------------|
-| **RouterOS 7 API support** | Updated API class for ROS 7.x (legacy ROS 6 still works) |
-| **GHCR image** | Pre-built, multi-tag image on `ghcr.io/baydewey/mikhmon` |
-| **Production compose** | Bind mounts, non-root, cap-drop, DNS, labels, reverse-proxy network |
-| **PHP 8.3 + Alpine** | Modern runtime, smaller attack surface |
-| **Security hardening** | `user: 1000:1000`, `cap_drop: ALL`, `no-new-privileges`, read-only config mounts |
-| **Nginx Proxy Manager ready** | Works with wildcard cert (`*.yourdomain.com`), force SSL, HSTS |
-| **AdGuardHome DNS** | Uses local DNS resolvers (172.27.7.254/253) for internal resolution |
-| **Dockhand integration** | Labels for service discovery (`dockhand.name`, `dockhand.url`, `dockhand.tags`) |
-| **Healthcheck ready** | Add `/health` endpoint in PHP for Docker healthcheck (optional) |
-| **Timezone preset** | `TZ=Asia/Makassar` (change via `.env`) |
-| **No secrets in image** | `config.php` excluded via `.dockerignore`, provided at runtime via bind mount |
-| **Writable config.php** | Bind mount without `:ro` allows UI to add/edit/delete routers |
-| **Default test config** | Pre-configured admin + test router for fresh install verification |
+1. Login → **Sessions** → **Tambah Router**
+2. Fill: Nama Sesi, IP Router, User API, Password API, Hotspot, DNS, Currency, dll.
+3. Save → `data/include/config.php` updates automatically.
 
----
-
-## 🔧 Configuration
-
-### Environment Variables
-Create `.env` in stack root:
-```bash
-TZ=Asia/Makassar
-# WFS_ADMIN_PW=your_strong_password  # if using init script
-```
-
-### Router Config (`include/config.php`)
-1. Copy template: `cp include/config.example.php include/config.php`
-2. Edit with your router details:
-```php
-$data['YOUR_ROUTER'] = array(
-  '1' => 'YOUR_ROUTER!192.168.x.x',      // Router name + IP
-  'YOUR_ROUTER@|@' => 'api_username',    // API username
-  'YOUR_ROUTER#|#' => 'encrypted_pass',  // Use encrypt() function
-  // ... other fields
-);
-```
-3. Generate encrypted password:
+Generate encrypted password:
 ```bash
 php -r "require 'lib/routeros_api.class.php'; echo encrypt('your_password');"
-```
-4. **Never commit `config.php`** — already in `.gitignore`
-
-### Nginx Proxy Manager
-1. Add Proxy Host: `mikhmon.yourdomain.com` → `http://mikhmon:8080`
-2. SSL: Let's Encrypt wildcard cert (`*.yourdomain.com`)
-3. Enable: Force SSL, HTTP/2, HSTS, Block Common Exploits
-
----
-
-## 📦 Backup / Restore
-
-```bash
-# Backup (single directory — everything inside ./data/)
-tar -czf mikhmon-backup-$(date +%F).tar.gz data/
-
-# Restore
-tar -xzf mikhmon-backup-2026-12-14.tar.gz
-docker compose up -d
+# Example: encrypt('1234') → aWNlbA==
 ```
 
 ---
@@ -206,186 +149,7 @@ docker compose up -d --force-recreate
 
 ---
 
-## 📜 Original Changelog (Upstream)
-
-*Preserved from [laksa19/mikhmonv3](https://github.com/laksa19/mikhmonv3):*
-
-### Download update.zip
-[update.zip](https://raw.githubusercontent.com/laksa19/laksa19.github.io/master/download/update.zip){:target="_blank"}
-
-### Changelog
-
-#### Update 06-30 2021 V3.20
-1. Perbaikan typo script profile `on-login`.
-   - Silakan update user profile dari Mikhmon, dengan cara membuka tiap user profile, kemudian klik Save.
-
-#### Update 24-01 2021
-1. Added docker-compose.yml for test-lab. added mikrotik routeros image.
-   - git clone project
-   - open project folder in terminal
-   - run terminal command --> docker-compose up -d
-   - go to localhost:8081. write ip address 192.168.88.1. write password 12345. apply configuration.
-   - go to localhost:8080. user:mikhmon password:1234. add router. ip address 172.27.0.7, user:admin, password: 12345. write 'test' other inputs.last click save button
-   - for stop --> docker-compose down
-
-#### Update 09-08 2020 V3.19
-1. Penambahan jumlah sisa voucher di "option comment" laman user list.
-
-#### Update 04-07 2020
-1. Added Dockerfile for test
-   - git clone project
-   - docker build --tag mikhmonv3 .
-   - docker run --rm -i -t -p 8080:80 --name="mkhmn1" mikhmonv3
-   - go to localhost:8080
-
-#### Update 08-16 2019 V3.18
-1. Penambahan harga jual. (Harga yang tampil di voucher)
-   *update user profile isi harga jual(selling price) dan update juga template vouchernya, silakan download di [website](https://laksa19.github.io/?mikhmon/v3/voucher)
-2. Untuk pengguna Termux, uninstall Mikhmon kemudian install lagi.
-
-#### Update 08-06 2019 V3.17
-1. Perbaikan live report.
-2. Perbaikan generate users.
-3. Penambahan idle tileout (auto logout).
-4. Penambahan ping IP Mikrotik di session settings.
-
-#### Update 07-14 2019 V3.16
-1. Penambahan address pool di add user profile dan edit user profile
-2. Notif new update di admin settings
-
-#### Update 07-02 2019 V3.15
-1. Update RouterOS API for support v6.45.x
-
-#### Update 05-09 2019 V3.14
-1. Perbaikan time zone untuk print / quick print.
-2. Penambahan input comment setelah comment user berubah menjadi tanggal expired.
-
-#### Update 04-06 2019 V3.13 r7
-1. Perbaikan add user profile (gagal membuat monitor profile di scheduler).
-2. Perbaikan edit profile (remove monitor profile untuk expired mode none).
-3. Penambahan indikator monitor profile di laman list user profile dan edit user profile (Green = Monitor Profile aktif, Orange = Monitor Profile tidak aktif).
-   `Monitor Profile adalah scheduler yang mengecek expired user`
-
-#### Update 04-02 2019 V3.13 r6
-1. Perbaikan penghitungan tanggal dan jam monitor user profile.
-2. Perubahan global function ke local function.
-   Silakan diupdate kembali user profilenya. (buka user profile dari Mikhmon, simpan kembali masing-masing user profile).
-   Setelah update user profile hapus semua environment (system -> scripts -> environment).
-
-#### Update 03-31 2019 V3.13 r5
-1. Perbaikan user profile. (user expired dipergantian bulan). Silakan diupdate kembali user profilenya.
-   [https://github.com/laksa19/mikhmonv3/issues/5](https://github.com/laksa19/mikhmonv3/issues/5)
-
-#### Update 03-30 2019 V3.13 r4
-1. Perbaikan edit user.
-2. Penambahan nama profile di filter comment (user list).
-3. Penambahan hapus expired user (klik expired pada kolom comment user list).
-4. Perbaikan print laporan penjualan.
-
-#### Update 03-27 2019 V3.13 r3
-1. Perbaikan edit profile.
-2. Perbaikan userlist (dobel comment di pilihan/filter user berdasarkan comment).
-3. Penambahan changelog di laman About.
-
-#### Update 03-22 2019 V3.13 r2
-1. Perbaikan user profile, untuk data penjualan dobel (user 2 digit angka). Silakan diupdate kembali user profilenya.
-
-#### Update 03-21 2019 V3.13 r1
-1. Perbaikan user profile, untuk data penjualan tidak muncul di Mikhmon. Silakan diupdate kembali user profilenya.
-
-#### Update 03-20 2019 V3.13
-1. Perbaikan QR Code. Tidak lagi menggunakan Google chart API.
-2. Perubahan variable QR Code menjadi `<?= $qrcode ?>` tanpa tag `<img>`.
-   ! Perlu penyesuaian untuk template hotspot, ubah `<img src="<?= $qrcode ?>">` menjadi `<?= $qrcode ?>` tanpa tag `<img>`. Bagi yang menggunakan template default bisa reset template default untuk menyesuaikan QR Code.
-3. Penghapusan Grace period.
-4. Penghapusan info start dan end user.
-5. Perubahan mode expired.
-   Mode baru ini tidak lagi menggunakan scheduler per user. Sebagai gantinya informasi tanggal expired akan dipindahkan ke comment user setelah login. Silakan update user profile agar dapat menggunakan mode expired yang baru.
-6. Cek status voucher tidak bisa untuk user yang masih menggunakan profile dengan mode expired versi 3.12.
-
-#### Update 03-12 2019 V3.12 r1
-1. Perbaikan user profile. Meminimalisir user terhapus sesaat setelah login. !Silakan update user profile dari Mikhmon.
-
-#### Update 03-08 2019 V3.12
-1. Perbaikan remove session.
-2. Penambahan print untuk report
-3. Penambahan filter berdasarkan comment dan range tanggal. (Mikhmon Online).
-
-#### Update 02-14 2019 V3.11
-1. Perbaikan dashboard blank.
-2. Penggantian Print Bluetooth dengan Quick Printer
-3. Penambahan Quick Print. Panduan, https://youtu.be/KGAsHU0qOBA
-
-#### Update 02-06 2019 V3.10
-1. Perbaikan delete logo.
-2. Penambahan pilihan bahasa.
-3. Dukungan untuk print voucher dari Android. Telah diuji untuk Zjiang Printer Thermal Bluetooth - ZJ-5802. Panduan, https://laksa19.github.io/printBT.html
-
-#### Update 02-01 2019 V3.9 r3
-1. Perbaikan cek empty session laman admin
-2. Perbaikan resume report, untuk menampilkan resume bulan sebelumnya.
-
-#### Update 01-29 2019 V3.9 r2
-1. Perbaikan load time laman dashboard.
-2. Perbaikan laman upload logo.
-
-#### Update 01-29 2019 V3.9 r1
-1. Perbaikan template voucher editor.
-2. Penambahan short tabel.
-3. Perbaikan reset hotspot user.
-
-#### Update 01-27-2019 V3.9
-1. Perbaikan CSS, penambahan tema Blue dan Green.
-2. Cek Koneksi sebelum masuk dashboard dan berganti session.
-3. Penambahan Indikator session Mikhmon yang aktif.
-4. Penambahan fitur Resume Report.
-
-#### Update 01-22-2019 V3.8
-1. Perbaikan Theme.
-2. Traffic dashboard dengan Highchart.
-3. Penambahan fitur Traffic Monitor.
-
-#### Update 01-17-2019 V3.7
-1. Penambahan Light Theme.
-2. Penambahan menu penggantian tema di navbar.
-
-#### Update 12-21-2018 V3.6 r1
-1. Penambahan Live Report
-
-#### Update 12-1-2018 V3.6
-1. Penambahan progress bar.
-2. Enable price use decimal (.).
-3. Filter report by prefix.
-4. Export user to script.
-5. Export user to csv.
-6. Penggantian kolom print menjadi tombol dan penambahan pilihan comment di user list.
-7. Perubahan cara print voucher dari user list.
-8. Beautify template editor dan penambahan tombol view voucher.
-
-#### Update 11-9-2018 V3.5
-1. Penambahan chart traffic. Sesuaikan Max Rx dan Tx di Settings.
-2. Penambahan pilihan filter di Report dan User Log.
-
-#### Update 10-30-2018 V3.4
-1. Penambahan cek spasi di nama user profile.
-2. Penambahan user profile dan comment di Report. Yang perlu dilakukan adalah update user profile dari Mikhmon, buka user profile yang ingin diupdate kemudian klik Save.
-3. Penambahan filter berdasarkan server hotspot di Hotspot Active.
-
-#### Update 10-24-2018 V3.3
-1. Perubahan struktur menu.
-2. Penambahan Hotspot Cookie dan System Scheduler.
-3. Perubahan Generate User. Menghilangkan huruf l,L,q,Q,o,O serta angka 1 dan 0.
-4. Perbaikan remove user.
-
-#### Update 09-10-2018 V3.2
-1. Penambahan kolom Time Left di Hotspot Active.
-2. Penambahan Parent Queue di Add dan Edit User Profile.
-3. Penyesuaian format Data Limit user menjadi Byte Binary (base 2).
-4. Reformat Uptime.
-
----
-
-## 📄 License
+## 📜 License
 
 Same as upstream (MIT) — see [LICENSE](LICENSE).
 
@@ -394,4 +158,4 @@ Same as upstream (MIT) — see [LICENSE](LICENSE).
 ## 🙏 Credits
 
 - **Original author:** [laksa19](https://github.com/laksa19) — MikhMon V3
-- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, config.php fix
+- **Fork maintainer:** [baydewey](https://github.com/baydewey) — ROS7 support, Docker hardening, GHCR publishing, config.php auto-creation, include/ mount fix

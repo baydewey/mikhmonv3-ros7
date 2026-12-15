@@ -53,7 +53,7 @@ docker compose up -d
 ## 🐳 Docker Image
 
 ```bash
-docker pull ghcr.io/baydewey/mikhmon:latest  # sha256:4c65ccc4e6e2
+docker pull ghcr.io/baydewey/mikhmon:latest  # sha256:70b622b1547b
 ```
 
 | Spec | Value |

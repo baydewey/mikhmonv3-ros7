@@ -1,0 +1,39 @@
+services:
+  mikhmon:
+    image: ghcr.io/baydewey/mikhmon:latest
+    container_name: mikhmon
+    hostname: mikhmon
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    dns:
+      - 172.27.7.254
+      - 172.27.7.253
+    environment:
+      - TZ=Asia/Makassar
+    volumes:
+      - ./data:/var/lib/mikhmon
+      - ./data/logs:/var/log/nginx
+      - ./data/nginx-logs:/var/lib/nginx/logs
+      - ./data/nginx-cache:/var/cache/nginx
+      - ./data/run/nginx:/run/nginx
+      - ./data/run/php-fpm:/run/php-fpm
+      - ./data/config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./data/config/default.conf:/etc/nginx/http.d/default.conf:ro
+      - ./data/config/supervisord.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+      - ./data/config/php-fpm.conf:/usr/local/etc/php-fpm.conf:ro
+      - ./data/config/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
+      - ./data/include:/var/www/html/include
+    networks:
+      - reverseproxy-nw
+    labels:
+      dockhand.name: Mikhmon
+      dockhand.url: https://mikhmon.yourdomain.com
+      dockhand.tags: network:cyan:router
+
+networks:
+  reverseproxy-nw:
+    external: true

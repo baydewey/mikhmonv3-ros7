@@ -84,7 +84,7 @@ docker pull ghcr.io/baydewey/mikhmon:latest  # sha256:70b622b1547b
 
 ---
 
-## ⚙️ Production compose.yaml (included in repo)
+## ⚙️ Production compose.yml (included in repo)
 
 ```yaml
 services:

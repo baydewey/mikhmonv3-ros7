@@ -12,22 +12,26 @@ git clone https://github.com/baydewey/mikhmonv3-ros7.git
 cd mikhmonv3-ros7
 
 # 2. Create data directory & extract configs from image (one-time)
+#    NOTE: --entrypoint is REQUIRED because the image has ENTRYPOINT=entrypoint.sh
 mkdir -p data/{config,logs,nginx-logs,nginx-cache,run/nginx,run/php-fpm,include}
 
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/nginx.conf > data/config/nginx.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/nginx/http.d/default.conf > data/config/default.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /etc/supervisor/conf.d/supervisord.conf > data/config/supervisord.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
-docker run --rm ghcr.io/baydewey/mikhmon:latest cat /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
+docker run --rm --entrypoint cat ghcr.io/baydewey/mikhmon:latest /etc/nginx/nginx.conf > data/config/nginx.conf
+docker run --rm --entrypoint cat ghcr.io/baydewey/mikhmon:latest /etc/nginx/http.d/default.conf > data/config/default.conf
+docker run --rm --entrypoint cat ghcr.io/baydewey/mikhmon:latest /etc/supervisor/conf.d/supervisord.conf > data/config/supervisord.conf
+docker run --rm --entrypoint cat ghcr.io/baydewey/mikhmon:latest /usr/local/etc/php-fpm.conf > data/config/php-fpm.conf
+docker run --rm --entrypoint cat ghcr.io/baydewey/mikhmon:latest /usr/local/etc/php-fpm.d/www.conf > data/config/www.conf
 
 # 3. Copy ALL PHP include files (REQUIRED — prevents white screen)
 docker run --rm --entrypoint tar ghcr.io/baydewey/mikhmon:latest \
   -czf - -C /var/www/html include/ | tar -xzf - -C data/
 
-# 4. Fix permissions (container runs as UID 1000)
+# 4. Verify config files are not empty
+wc -c data/config/*.conf   # all must be > 0
+
+# 5. Fix permissions (container runs as UID 1000)
 chown -R 1000:1000 data/
 
-# 5. Deploy — config.php auto-created from template on first run
+# 6. Deploy — config.php auto-created from template on first run
 docker compose up -d
 ```
 
